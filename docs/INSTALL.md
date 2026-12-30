@@ -10,7 +10,7 @@ En la página **Releases** del repositorio, abre la última versión y elige un 
 | --------------------- | ------------------------------------------ | -------------------------------------------------- |
 | Windows 10/11         | `…_x64-setup.exe` o `…_x64_en-US.msi`      | `llm-roleplay-simulator-windows-x64.zip`           |
 | macOS (Apple Silicon) | `…_aarch64.dmg`                            | `llm-roleplay-simulator-macos-arm64.tar.gz`        |
-| macOS (Intel)         | `…_x64.dmg`                                | `llm-roleplay-simulator-macos-x64.tar.gz`          |
+| macOS (Intel)         | todavía no hay descarga                    | todavía no hay descarga                            |
 | Linux                 | `…_amd64.AppImage`, `.deb` o `.rpm`        | `llm-roleplay-simulator-linux-x64.tar.gz`          |
 
 - **Escritorio**: una ventana propia; el servidor arranca y se cierra con ella.
