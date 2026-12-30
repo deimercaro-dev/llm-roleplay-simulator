@@ -34,7 +34,6 @@ export const rustVsCDebate = {
         hair: "bob",
         hairColor: "#2b1b14",
         accessory: "earrings",
-        photo: "https://randomuser.me/api/portraits/women/23.jpg",
       },
     },
     {
@@ -57,7 +56,6 @@ export const rustVsCDebate = {
         hair: "curly",
         hairColor: "#120d0b",
         accessory: "none",
-        photo: "https://randomuser.me/api/portraits/men/47.jpg",
       },
     },
     {
@@ -80,7 +78,6 @@ export const rustVsCDebate = {
         hair: "bun",
         hairColor: "#b9b4ad",
         accessory: "glasses",
-        photo: "https://randomuser.me/api/portraits/women/14.jpg",
       },
     },
   ],

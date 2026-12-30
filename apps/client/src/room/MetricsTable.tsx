@@ -14,13 +14,10 @@ export function MetricsTable({
   scenario,
   turns,
   t,
-  floating = true,
 }: {
   scenario: ScenarioDefinition;
   turns: readonly RoomTurn[];
   t: UiCopy;
-  /** Overlay in the stage's corner (desktop) or a block in the page flow (phones). */
-  floating?: boolean;
 }) {
   const rows = summarizeBenchmark(
     scenario.cast.map((p) => p.id),
@@ -28,7 +25,7 @@ export function MetricsTable({
   );
   const best = Math.max(1, ...rows.map((r) => r.tokensPerSecond ?? 0));
   return (
-    <View style={[styles.card, floating && styles.floating]} accessibilityLabel={t.metrics.title}>
+    <View style={styles.card} accessibilityLabel={t.metrics.title}>
       <Text style={styles.title}>{t.metrics.title}</Text>
       <View style={styles.row}>
         <Text style={[styles.head, styles.name]}>{t.metrics.name}</Text>
@@ -78,12 +75,11 @@ const styles = StyleSheet.create({
     padding: space.md,
     gap: 6,
     borderRadius: radius.md,
-    backgroundColor: "rgba(8, 14, 24, 0.88)",
+    backgroundColor: studio.table,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
   },
-  floating: { position: "absolute", top: space.md, left: space.md, width: 300, maxWidth: "46%" },
-  title: { color: studio.onAir, fontFamily: font.displaySemi, fontSize: type.sm },
+  title: { color: studio.seatText, fontFamily: font.displaySemi, fontSize: type.md },
   entry: { gap: 3 },
   row: { flexDirection: "row", alignItems: "center" },
   head: { color: studio.seatMuted, fontFamily: font.body, fontSize: 11 },

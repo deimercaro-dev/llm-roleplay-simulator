@@ -44,7 +44,7 @@ export const THEMES: readonly ThemeDef[] = [
   theme(
     "graphite",
     "Grafito",
-    { rail: "#0A0A0B", railPanel: "#111113", railText: "#A1A1AA", railActive: "#27272A" },
+    { rail: "#0A0A0B", railPanel: "#0A0A0B", railText: "#A1A1AA", railActive: "#27272A" },
     {
       bg: "#FFFFFF",
       surface: "#FFFFFF",
@@ -57,12 +57,12 @@ export const THEMES: readonly ThemeDef[] = [
       danger: "#DC2626",
     },
     {
-      bg: "#111113",
-      surface: "#18181B",
-      surfaceAlt: "#232327",
+      bg: "#0A0A0B",
+      surface: "#141416",
+      surfaceAlt: "#1D1D20",
       text: "#FAFAFA",
       muted: "#A1A1AA",
-      border: "#2A2A2F",
+      border: "#29292E",
       accent: "#FAFAFA",
       accentText: "#09090B",
       danger: "#F87171",

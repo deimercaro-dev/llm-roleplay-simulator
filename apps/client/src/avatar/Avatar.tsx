@@ -1,9 +1,8 @@
 import type { Mood } from "@sim/contracts";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Image, Text, View } from "react-native";
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, Path, Rect } from "react-native-svg";
+import { Animated, Easing, View } from "react-native";
+import Svg, { Circle, Ellipse, G, Line, Path, Rect } from "react-native-svg";
 import { shade } from "../ui/color.ts";
-import { useSvgId } from "../ui/useSvgId.ts";
 import { expressionFor, fromVector, toVector } from "./expressions.ts";
 import { type AvatarTraits, SKIN_TONES } from "./traits.ts";
 import { useTween } from "./useTween.ts";
@@ -15,83 +14,37 @@ interface Props {
   speaking: boolean;
   /** −1..1: where the speaker sits, so listeners turn their head toward them. */
   lookX: number;
-  size: number;
+  width: number;
+  /** Defaults to a square. */
+  height?: number;
+  /** Corner radius; faces are rounded squares, never circles, so tiles and lists match. */
+  radius?: number;
   reduced: boolean;
 }
-
-/** Portrait photos are 128 px; a little upscaling still reads sharp, more does not. */
-const PHOTO_MAX = 168;
 
 const LIPS = "#5A1F24";
 const PUPIL = "#1B1B1F";
 
-const MOOD_EMOJI: Partial<Record<Mood, string>> = {
-  happy: "😄",
-  amused: "😂",
-  thinking: "🤔",
-  skeptical: "🤨",
-  surprised: "😮",
-  concerned: "😟",
-  annoyed: "😤",
-};
+/** The wall behind a persona: their shirt colour, washed out. */
+export const backdrop = (traits: AvatarTraits) => shade(traits.shirt, 0.5);
 
 /**
- * A persona's face: their portrait photo when it has one and it loads, otherwise (no
- * network, the offline build) the illustrated face. Either way the mood shows.
+ * An illustrated, animated portrait drawn in SVG. The figure stands on the bottom edge of
+ * its box, whatever its shape, so the same drawing fills a wide video tile or a small
+ * square in a list. It breathes, blinks, eases between expressions, turns toward the
+ * speaker, talks while it holds the floor and shows thinking dots. Every motion stops
+ * under reduced motion.
  */
-export function Avatar(props: Props) {
-  const [failed, setFailed] = useState(false);
-  const photo = props.traits.photo;
-  if (!photo || failed) return <Illustration {...props} />;
-  return <Photo {...props} uri={photo} onError={() => setFailed(true)} />;
-}
-
-function Photo({ uri, onError, mood, size }: Props & { uri: string; onError: () => void }) {
-  const emoji = MOOD_EMOJI[mood];
-  // Never drawn past its source resolution, so a big tile shows a sharp portrait in the
-  // middle instead of a blurry blow-up; no scale animation either, which resamples it.
-  const shown = Math.min(size, PHOTO_MAX);
-  const badge = Math.min(34, Math.max(16, Math.round(shown * 0.3)));
-  return (
-    <View
-      style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
-      importantForAccessibility="no-hide-descendants"
-      accessibilityElementsHidden
-    >
-      <Image
-        source={{ uri }}
-        onError={onError}
-        style={{ width: shown, height: shown, borderRadius: shown / 2 }}
-      />
-      {emoji && shown >= 32 ? (
-        <View
-          style={{
-            position: "absolute",
-            right: (size - shown) / 2 - 2,
-            bottom: (size - shown) / 2 - 2,
-            width: badge,
-            height: badge,
-            borderRadius: badge / 2,
-            backgroundColor: "#FFFFFF",
-            alignItems: "center",
-            justifyContent: "center",
-            boxShadow: "0 2px 6px rgba(0, 0, 0, 0.35)",
-          }}
-        >
-          <Text style={{ fontSize: badge * 0.62, lineHeight: badge * 0.9 }}>{emoji}</Text>
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-/**
- * An illustrated, animated face drawn in SVG (viewBox 100×100, clipped to a circle).
- * It breathes, blinks, eases between expressions, turns toward the speaker, talks while
- * it holds the floor and shows thinking dots. Every motion stops under reduced motion.
- */
-function Illustration({ traits, mood, speaking, lookX, size, reduced }: Props) {
-  const clipId = useSvgId("av");
+export function Avatar({
+  traits,
+  mood,
+  speaking,
+  lookX,
+  width,
+  height = width,
+  radius = Math.round(Math.min(width, height) * 0.28),
+  reduced,
+}: Props) {
   const tweened = useTween([...toVector(expressionFor(mood)), lookX], 280, reduced);
   const face = fromVector(tweened);
   const look = tweened[7] ?? 0;
@@ -117,20 +70,26 @@ function Illustration({ traits, mood, speaking, lookX, size, reduced }: Props) {
   const mouth = open > 1.2 ? `${upper} Q50 ${57 + curve + open} ${50 - w} 57 Z` : upper;
   const blush = Math.max(0, face.mouth.curve - 0.5) * 0.9;
 
+  // A little air over tall hair on wide tiles; narrow ones are limited by their width anyway.
+  const figure = Math.round(height * 0.95);
+
   return (
-    <Animated.View
-      style={{ width: size, height: size, transform: [{ scale: breath }] }}
+    <View
+      style={{
+        width,
+        height,
+        borderRadius: radius,
+        overflow: "hidden",
+        justifyContent: "flex-end",
+        backgroundColor: backdrop(traits),
+      }}
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
     >
-      <Svg width={size} height={size} viewBox="0 0 100 100">
-        <Defs>
-          <ClipPath id={clipId}>
-            <Circle cx={50} cy={50} r={50} />
-          </ClipPath>
-        </Defs>
-        <G clipPath={`url(#${clipId})`}>
-          <Rect x={0} y={0} width={100} height={100} fill={shade(traits.shirt, 0.5)} />
+      <Animated.View
+        style={{ height: figure, transformOrigin: "bottom", transform: [{ scale: breath }] }}
+      >
+        <Svg width={width} height={figure} viewBox="0 6 100 94" preserveAspectRatio="xMidYMax meet">
           <G transform={`translate(${look * 2.5}, 0)`}>
             <HairBack traits={traits} />
           </G>
@@ -214,9 +173,9 @@ function Illustration({ traits, mood, speaking, lookX, size, reduced }: Props) {
               ))}
             </G>
           ) : null}
-        </G>
-      </Svg>
-    </Animated.View>
+        </Svg>
+      </Animated.View>
+    </View>
   );
 }
 

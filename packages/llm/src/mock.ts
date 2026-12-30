@@ -221,5 +221,7 @@ function mockReport(lang: Lang, messages: ChatMessage[]): string {
 
 function lastSpeaker(messages: ChatMessage[]): string | undefined {
   const last = [...messages].reverse().find((m) => m.role === "user");
-  return last?.content.split(":")[0]?.trim();
+  // The first turn of a call carries a stage direction instead of somebody's line.
+  if (!last || last.content === COPY.es.opening || last.content === COPY.en.opening) return;
+  return last.content.split(":")[0]?.trim();
 }

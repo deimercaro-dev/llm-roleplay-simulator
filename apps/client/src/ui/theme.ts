@@ -21,37 +21,21 @@ import {
  * thread), coloured by the theme the user picks in Settings (see themes.ts).
  */
 export const studio = {
-  ink: "#09090B",
-  wall: "#121214",
-  /** Table top: a warm walnut so the room reads as a room, not as another panel. */
-  table: "#5A3D2B",
-  tableTop: "#7A5338",
-  tableEdge: "#3B271B",
-  tableText: "#F6E7D6",
-  chair: "#26262B",
-  chairArm: "#303036",
-  /** Notepads and cups on the table. */
-  paper: "#EFE8DC",
-  coffee: "#4A2E1C",
-  /** Video tiles (gallery and speaker views). */
-  tile: "#1B1B1F",
+  ink: "#0A0A0B",
+  wall: "#101012",
+  /** Table top: a quiet slab, so the faces around it are the only colour in the room. */
+  table: "#19191C",
+  tableEdge: "#2A2A2F",
+  /** Tile without a face (the user) in the gallery and speaker views. */
+  tile: "#1C1C1F",
   onAir: "#3BD68A",
-  onAirSoft: "rgba(59, 214, 138, 0.22)",
   seatText: "#FAFAFA",
   seatMuted: "#A1A1AA",
-  plate: "rgba(9, 9, 11, 0.82)",
-  control: "#222226",
-  controlOn: "#303036",
+  plate: "rgba(10, 10, 11, 0.88)",
+  control: "#1A1A1D",
+  controlOn: "#2A2A2F",
+  line: "#1D1D20",
   hangUp: "#EF4444",
-} as const;
-
-/** Signal colour per scenario kind: sidebar tiles, chips and the lobby header. */
-export const kindColor = {
-  meeting: "#A78BFA",
-  panel: "#60A5FA",
-  debate: "#FB7185",
-  immersion: "#FBBF24",
-  benchmark: "#34D399",
 } as const;
 
 export type Theme = Palette;
@@ -131,9 +115,9 @@ export const font = {
 } as const;
 
 /** Modular scale (≈1.25) anchored at a 16px body. */
-export const type = { xs: 12, sm: 14, md: 16, lg: 20, xl: 25, xxl: 31 } as const;
+export const type = { xs: 12, sm: 14, md: 16, lg: 20, xl: 25, xxl: 31, hero: 48 } as const;
 
-export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 36 } as const;
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 40 } as const;
 
 /** Radius follows hierarchy: small controls, medium panels, large stage surfaces. */
 export const radius = { sm: 6, md: 12, lg: 20, pill: 999 } as const;

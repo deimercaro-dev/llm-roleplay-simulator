@@ -28,7 +28,7 @@ const face = (
 });
 
 const EXPRESSIONS: Record<Mood, Expression> = {
-  neutral: face(0, 0, 1, 0, 0.12, 0.5, 0),
+  neutral: face(0, 0.1, 1, 0, 0.36, 0.5, 0),
   happy: face(0, 0.3, 1, 0.35, 0.8, 0.65, 0.15),
   amused: face(-0.2, 0.4, 0.8, 0.6, 0.9, 0.7, 0.35),
   thinking: face(0.3, 0.2, 0.85, 0.15, -0.1, 0.35, 0),

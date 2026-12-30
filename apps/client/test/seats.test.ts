@@ -1,6 +1,6 @@
 import { type ScenarioDefinition, ScenarioDefinitionSchema } from "@sim/contracts";
 import { describe, expect, it } from "vitest";
-import { buildSeats, seatLayout } from "../src/call/seats.ts";
+import { aroundTable, buildSeats, seatLayout, shortRole } from "../src/call/seats.ts";
 import { initialRoom } from "../src/room/reducer.ts";
 
 const persona = (id: string) => ({
@@ -24,7 +24,7 @@ const scenario = (userRole: ScenarioDefinition["userRole"]): ScenarioDefinition 
     report: "evaluation",
   });
 
-const you = { name: "Tú", caption: "Participas", color: "#fff" };
+const you = { name: "Tú", caption: "Participas" };
 
 describe("seatLayout", () => {
   it("puts the user at the bottom and spreads personas around the rest", () => {
@@ -42,6 +42,27 @@ describe("seatLayout", () => {
     expect(user).toBeUndefined();
     expect(personas[0]).toEqual({ x: 0, y: -1 });
     expect(personas[1]).toEqual({ x: 0, y: 1 });
+  });
+});
+
+describe("aroundTable", () => {
+  it("keeps every seat near an edge of the room, so the table can fill the middle", () => {
+    for (let n = 2; n <= 9; n++) {
+      const { personas, user } = seatLayout(n, true);
+      for (const p of [...personas, ...(user ? [user] : [])]) {
+        const { x, y } = aroundTable(p);
+        const far = Math.max(Math.abs(x), Math.abs(y));
+        expect(far).toBeGreaterThanOrEqual(0.9);
+        expect(far).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+});
+
+describe("shortRole", () => {
+  it("keeps what comes before the colon, or the whole role", () => {
+    expect(shortRole("Datos: SQL y migraciones")).toBe("Datos");
+    expect(shortRole("Analista")).toBe("Analista");
   });
 });
 

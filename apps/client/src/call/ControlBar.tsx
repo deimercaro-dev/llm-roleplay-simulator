@@ -22,57 +22,55 @@ interface Props {
   compact?: boolean;
 }
 
-/** Call controls in the style of a meeting app: toggles in the middle, hang-up on the right. */
+/** Call controls in one centred row, hang-up last and set apart. */
 export function ControlBar({ controls, end, tray, compact = false }: Props) {
   return (
     <View style={[styles.bar, compact && styles.barCompact]}>
       {tray ? <View style={styles.tray}>{tray}</View> : null}
-      {!compact ? <View style={styles.spacer} /> : null}
-
-      <View style={[styles.center, compact && styles.centerCompact]}>
-        {controls.map((c) => (
-          <Pressable
-            key={c.key}
-            onPress={c.onPress}
-            disabled={c.disabled}
-            accessibilityRole="button"
-            accessibilityLabel={c.label}
-            accessibilityState={{ disabled: c.disabled, selected: c.on }}
-            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-              styles.control,
-              compact && styles.controlCompact,
-              c.on && styles.controlOn,
-              (pressed || hovered) && !c.disabled && styles.controlHover,
-              c.disabled && styles.disabled,
-            ]}
-          >
-            <Ionicons name={c.icon} size={20} color={c.on ? studio.ink : studio.seatText} />
-            {!compact ? (
-              <Text style={[styles.label, c.on && { color: studio.ink }]} numberOfLines={1}>
-                {c.label}
-              </Text>
-            ) : null}
-          </Pressable>
-        ))}
-      </View>
-
-      <View style={[styles.right, compact && styles.rightCompact]}>
-        {end ? (
-          <Pressable
-            onPress={end.onPress}
-            accessibilityRole="button"
-            accessibilityLabel={end.label}
-            style={({ pressed }) => [
-              styles.end,
-              compact && styles.endCompact,
-              pressed && { opacity: 0.85 },
-            ]}
-          >
-            <Ionicons name="call" size={18} color="#fff" style={styles.hangIcon} />
-            {!compact ? <Text style={styles.endText}>{end.label}</Text> : null}
-          </Pressable>
-        ) : null}
-      </View>
+      {controls.map((c) => (
+        <Pressable
+          key={c.key}
+          onPress={c.onPress}
+          disabled={c.disabled}
+          accessibilityRole="button"
+          accessibilityLabel={c.label}
+          accessibilityState={{ disabled: c.disabled, selected: c.on }}
+          style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+            styles.control,
+            compact && styles.controlCompact,
+            (pressed || hovered) && !c.disabled && styles.controlHover,
+            c.on && styles.controlOn,
+            c.disabled && styles.disabled,
+          ]}
+        >
+          <Ionicons name={c.icon} size={21} color={c.on ? studio.ink : studio.seatText} />
+          {!compact ? (
+            <Text style={[styles.label, c.on && { color: studio.ink }]} numberOfLines={1}>
+              {c.label}
+            </Text>
+          ) : null}
+        </Pressable>
+      ))}
+      {end ? (
+        <Pressable
+          onPress={end.onPress}
+          accessibilityRole="button"
+          accessibilityLabel={end.label}
+          style={({ pressed }) => [
+            styles.control,
+            compact ? styles.controlCompact : styles.endGap,
+            styles.end,
+            pressed && { opacity: 0.85 },
+          ]}
+        >
+          <Ionicons name="call" size={19} color="#FFFFFF" style={styles.hangIcon} />
+          {!compact ? (
+            <Text style={styles.label} numberOfLines={1}>
+              {end.label}
+            </Text>
+          ) : null}
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -80,14 +78,13 @@ export function ControlBar({ controls, end, tray, compact = false }: Props) {
 const styles = StyleSheet.create({
   bar: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
+    justifyContent: "center",
+    gap: space.sm,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
     backgroundColor: studio.ink,
   },
-  barCompact: { paddingHorizontal: space.md, paddingVertical: space.sm },
-  spacer: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
+  barCompact: { gap: 6, paddingHorizontal: space.md },
   tray: {
     position: "absolute",
     bottom: "100%",
@@ -96,44 +93,24 @@ const styles = StyleSheet.create({
     alignItems: "center",
     zIndex: 2,
   },
-  center: {
-    flexDirection: "row",
-    gap: space.sm,
-    justifyContent: "center",
-    flexShrink: 1,
-    minWidth: 0,
-  },
   control: {
-    minWidth: 48,
+    minWidth: 84,
     flexShrink: 1,
-    height: 56,
-    paddingHorizontal: space.sm,
-    borderRadius: radius.md,
+    height: 58,
+    paddingHorizontal: 10,
+    borderRadius: 14,
     backgroundColor: studio.control,
     alignItems: "center",
     justifyContent: "center",
-    gap: 2,
+    gap: 3,
   },
-  /** Narrow screens: the controls share the row instead of pushing hang-up off screen. */
-  controlCompact: { flex: 1, minWidth: 0, maxWidth: 56, height: 48, paddingHorizontal: 0 },
-  controlOn: { backgroundColor: studio.onAir },
+  /** Narrow screens: every control shares the row, so hang-up never leaves the screen. */
+  controlCompact: { flex: 1, minWidth: 0, maxWidth: 64, height: 50, paddingHorizontal: 0 },
+  controlOn: { backgroundColor: studio.seatText },
   controlHover: { backgroundColor: studio.controlOn },
   disabled: { opacity: 0.4 },
-  label: { color: studio.seatText, fontFamily: font.body, fontSize: type.xs },
-  centerCompact: { flex: 1, justifyContent: "flex-start" },
-  /** Never narrower than the hang-up button, so the middle gives way instead. */
-  right: { flexGrow: 1, flexShrink: 0, flexBasis: 0, alignItems: "flex-end", minWidth: 132 },
-  rightCompact: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", minWidth: 0 },
-  end: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    height: 44,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.pill,
-    backgroundColor: studio.hangUp,
-  },
-  endCompact: { height: 48, paddingHorizontal: space.md },
+  label: { color: studio.seatText, fontFamily: font.body, fontSize: type.xs + 1 },
+  end: { backgroundColor: studio.hangUp, borderRadius: radius.md + 2 },
+  endGap: { marginLeft: space.md },
   hangIcon: { transform: [{ rotate: "135deg" }] },
-  endText: { color: "#fff", fontFamily: font.bodyBold, fontSize: type.sm },
 });

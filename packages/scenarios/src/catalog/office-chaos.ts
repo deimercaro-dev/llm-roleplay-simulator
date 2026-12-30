@@ -32,7 +32,6 @@ export const officeChaos = {
         hair: "short",
         hairColor: "#1a1210",
         accessory: "beard",
-        photo: "https://randomuser.me/api/portraits/men/58.jpg",
       },
     },
     {
@@ -56,7 +55,6 @@ export const officeChaos = {
         hair: "long",
         hairColor: "#0f0b0a",
         accessory: "earrings",
-        photo: "https://randomuser.me/api/portraits/women/8.jpg",
       },
     },
     {
@@ -80,7 +78,6 @@ export const officeChaos = {
         hair: "short",
         hairColor: "#c48a3a",
         accessory: "none",
-        photo: "https://randomuser.me/api/portraits/men/14.jpg",
       },
     },
   ],

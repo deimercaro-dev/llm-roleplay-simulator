@@ -29,7 +29,7 @@ const ACCESSORIES: readonly NonNullable<Avatar["accessory"]>[] = [
   "earrings",
 ];
 
-export type AvatarTraits = Required<Omit<Avatar, "photo">> & { shirt: string; photo?: string };
+export type AvatarTraits = Required<Avatar> & { shirt: string };
 
 /** FNV-1a: small, stable across platforms and good enough to spread a few ids. */
 function hash(text: string): number {
@@ -55,6 +55,5 @@ export function avatarTraits(
     hairColor: a.hairColor ?? pick(HAIR_COLORS, h >>> 7),
     accessory: a.accessory ?? pick(ACCESSORIES, h >>> 11),
     shirt: shade(persona.color, -0.28),
-    photo: a.photo,
   };
 }

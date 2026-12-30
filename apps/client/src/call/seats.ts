@@ -18,7 +18,6 @@ export interface SeatView extends Point {
   id: Speaker;
   name: string;
   caption: string;
-  color: string;
   isUser: boolean;
   /** Holds the floor right now. */
   speaking: boolean;
@@ -62,12 +61,25 @@ export function seatLayout(
   };
 }
 
+/**
+ * Pushes a point of the seat circle out toward a rounded rectangle, so the corners of the
+ * table are used too. Every result is at 0.9 or more of one half-axis, which is what lets
+ * the table fill the rest of the room without touching a seat.
+ */
+export function aroundTable({ x, y }: Point): Point {
+  const reach = Math.max(Math.abs(x), Math.abs(y)) ** 0.75 || 1;
+  return { x: round(x / reach), y: round(y / reach) };
+}
+
+/** "Datos: modelo de datos, SQL y migraciones" → "Datos", for name plates. */
+export const shortRole = (role: string) => role.split(":")[0]?.trim() ?? role;
+
 /** Everything the stage draws for each seat, derived from the scenario and room state. */
 export function buildSeats(
   scenario: ScenarioDefinition,
   language: Language,
   room: Pick<RoomState, "speaking" | "turns" | "status" | "handRaised" | "thinking">,
-  you: { name: string; caption: string; color: string },
+  you: { name: string; caption: string },
 ): SeatView[] {
   const withUser = scenario.userRole !== "observer";
   const layout = seatLayout(scenario.cast.length, withUser);
@@ -81,7 +93,6 @@ export function buildSeats(
     id: p.id,
     name: p.name,
     caption: p.role[language],
-    color: p.color,
     isUser: false,
     speaking: room.speaking === p.id,
     addressed: addressed === p.id,
@@ -99,7 +110,6 @@ export function buildSeats(
       id: USER,
       name: you.name,
       caption: you.caption,
-      color: you.color,
       isUser: true,
       speaking: room.status === "awaiting_user",
       addressed: addressed === USER,

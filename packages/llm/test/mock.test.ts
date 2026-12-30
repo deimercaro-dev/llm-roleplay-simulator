@@ -38,6 +38,25 @@ describe("createMockLlm", () => {
     expect((await drain(stream)).join("")).toMatch(/Empecemos/);
   });
 
+  it.each(["es", "en"] as const)("never repeats the opening stage direction (%s)", async (lang) => {
+    const stream = createMockLlm({ delayMs: 0 }).streamText({
+      model,
+      messages: [
+        {
+          role: "system",
+          content:
+            lang === "es"
+              ? "Responde exclusivamente en español."
+              : "Respond exclusively in English.",
+        },
+        { role: "user", content: COPY[lang].opening },
+      ],
+    });
+    const text = (await drain(stream)).join("");
+    expect(text).toMatch(lang === "es" ? /Empecemos/ : /Let's start/);
+    expect(text).not.toContain(COPY[lang].opening);
+  });
+
   it("addresses the human participant directly instead of by label", async () => {
     const stream = createMockLlm({ delayMs: 0 }).streamText({
       model,

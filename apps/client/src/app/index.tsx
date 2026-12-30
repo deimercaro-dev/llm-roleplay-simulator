@@ -4,32 +4,39 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../api/client.ts";
 import { useScenarios } from "../api/useScenarios.ts";
-import { Stage } from "../call/Stage.tsx";
 import { buildSeats } from "../call/seats.ts";
 import { initialRoom } from "../room/reducer.ts";
+import { CastMosaic } from "../shell/CastMosaic.tsx";
 import { MemoryLink } from "../shell/MemoryPanel.tsx";
-import { PersonaCard } from "../shell/PersonaCard.tsx";
-import { KindTile, Sidebar } from "../shell/Sidebar.tsx";
+import { PersonaRow } from "../shell/PersonaRow.tsx";
+import { Sidebar } from "../shell/Sidebar.tsx";
 import { useLanguage } from "../ui/LanguageContext.tsx";
-import { font, kindColor, radius, space, studio, type Theme, type, useTheme } from "../ui/theme.ts";
+import { font, radius, space, type Theme, type, useTheme } from "../ui/theme.ts";
 import { useBreakpoint } from "../ui/useBreakpoint.ts";
 
-/** Workspace home: channels on the left, the selected channel's table and "join" on the right. */
+/** Room beside the rail for the words and the group picture side by side. */
+const TWO_COLUMNS = 1200;
+
+/** Home: rooms on the left; the chosen one, its people and the way in on the right. */
 export default function Lobby() {
   const theme = useTheme();
   const s = styles(theme);
   const insets = useSafeAreaInsets();
   const bp = useBreakpoint();
+  const split = useWindowDimensions().width >= TWO_COLUMNS;
   const params = useLocalSearchParams<{ channel?: string }>();
   const { language, setLanguage, t } = useLanguage();
   const { scenarios, error } = useScenarios();
@@ -37,6 +44,7 @@ export default function Lobby() {
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [topic, setTopic] = useState("");
+  const [typing, setTyping] = useState(false);
 
   const compact = bp === "compact";
   const selected =
@@ -103,108 +111,119 @@ export default function Lobby() {
     return <View style={[s.page, { paddingTop: insets.top }]}>{sidebar}</View>;
   }
 
-  return (
-    <View style={[s.page, s.row, { paddingTop: compact ? insets.top : 0 }]}>
-      {!compact ? sidebar : null}
-      {selected ? (
-        <ScrollView style={s.main} contentContainerStyle={s.mainContent}>
-          <View style={s.channelBar}>
-            {compact ? (
-              <Pressable
-                onPress={() => setSelectedId(null)}
-                accessibilityRole="button"
-                accessibilityLabel={t.back}
-                style={s.backButton}
-              >
-                <Ionicons name="chevron-back" size={22} color={theme.text} />
-              </Pressable>
-            ) : null}
-            <KindTile kind={selected.kind} size={28} />
-            <Text style={s.channelName}># {selected.id}</Text>
-            <Text
-              style={[
-                s.kind,
-                {
-                  color: kindColor[selected.kind],
-                  backgroundColor: `${kindColor[selected.kind]}22`,
-                },
-              ]}
-            >
-              {t.kinds[selected.kind]}
-            </Text>
-          </View>
+  if (!selected) return <View style={[s.page, s.row]}>{sidebar}</View>;
 
-          <Text style={s.title}>{selected.title[language]}</Text>
-          <Text style={s.premise}>{selected.premise[language]}</Text>
-
-          <View style={[s.preview, { height: compact ? 320 : 400 }]}>
-            <Stage
-              compact={compact}
-              captions={false}
-              seats={buildSeats(selected, language, initialRoom, {
-                name: t.you,
-                caption: t.seatRole[selected.userRole],
-                color: theme.accent,
-              })}
-              title={t.kinds[selected.kind]}
-              subtitle={t.seatRole[selected.userRole]}
-            />
-          </View>
-
-          <View style={s.agenda}>
-            <Text style={s.agendaLabel} nativeID="agenda-label">
-              {t.agendaLobby}
-            </Text>
-            <TextInput
-              value={topic}
-              onChangeText={setTopic}
-              maxLength={TOPIC_MAX}
-              placeholder={t.agendaPlaceholder}
-              placeholderTextColor={theme.muted}
-              style={s.agendaInput}
-              accessibilityLabelledBy="agenda-label"
-              onSubmitEditing={() => canJoin && join(selected)}
-            />
-            <Text style={[s.agendaHint, needsTopic && { color: theme.accent }]}>
-              {selected.topicRequired ? t.agendaRequired : t.agendaOptional}
-            </Text>
-          </View>
-
-          <View style={s.joinRow}>
-            <Pressable
-              onPress={() => join(selected)}
-              disabled={!canJoin}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !canJoin }}
-              style={({ pressed }) => [
-                s.join,
-                (pressed || joining) && { opacity: 0.85 },
-                needsTopic && s.joinOff,
-              ]}
-            >
-              <Ionicons name="videocam" size={20} color={theme.accentText} />
-              <Text style={s.joinText}>{joining ? t.joining : t.join}</Text>
-            </Pressable>
-            {joinError ? <Text style={s.error}>{joinError}</Text> : null}
-          </View>
-
-          {selected.kind === "meeting" ? (
-            <MemoryLink key={selected.id} scenarioId={selected.id} t={t} />
-          ) : null}
-
-          <Text style={s.section}>{t.whoIsHere}</Text>
-          <View style={s.cast}>
-            {selected.cast.map((p) => (
-              <PersonaCard
-                key={p.id}
-                persona={p}
-                language={language}
-                width={compact ? undefined : 288}
-              />
-            ))}
-          </View>
-        </ScrollView>
+  const seats = buildSeats(selected, language, initialRoom, {
+    name: t.you,
+    caption: t.seatRole[selected.userRole],
+  });
+  const picture = <CastMosaic seats={seats} />;
+  const heading = (
+    <View>
+      <Text style={s.kind}>
+        {t.kinds[selected.kind]} · {t.seatRole[selected.userRole]}
+      </Text>
+      <Text style={[s.title, !split && s.titleSmall]} accessibilityRole="header">
+        {selected.title[language]}
+      </Text>
+    </View>
+  );
+  const premise = <Text style={s.premise}>{selected.premise[language]}</Text>;
+  const entry = (
+    <View style={s.entry}>
+      <Text style={s.agendaLabel} nativeID="agenda-label">
+        {selected.topicRequired ? t.agendaLobby : t.agenda}
+      </Text>
+      <View style={[s.agendaBox, typing && { borderColor: theme.text }]}>
+        <TextInput
+          value={topic}
+          onChangeText={setTopic}
+          maxLength={TOPIC_MAX}
+          placeholder={selected.topicRequired ? t.agendaPlaceholder : t.agendaOptional}
+          placeholderTextColor={theme.muted}
+          style={s.agendaInput}
+          accessibilityLabelledBy="agenda-label"
+          onFocus={() => setTyping(true)}
+          onBlur={() => setTyping(false)}
+          onSubmitEditing={() => canJoin && join(selected)}
+        />
+        <Pressable
+          onPress={() => join(selected)}
+          disabled={!canJoin}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !canJoin }}
+          style={({ pressed }) => [
+            s.join,
+            (pressed || joining) && { opacity: 0.85 },
+            needsTopic && s.joinOff,
+          ]}
+        >
+          <Ionicons name="videocam" size={20} color={needsTopic ? theme.muted : theme.accentText} />
+          <Text style={[s.joinText, needsTopic && { color: theme.muted }]}>
+            {joining ? t.joining : t.join}
+          </Text>
+        </Pressable>
+      </View>
+      <Text style={joinError ? s.error : s.agendaHint}>
+        {joinError ?? (needsTopic ? t.agendaRequired : " ")}
+      </Text>
+    </View>
+  );
+  const cast = (
+    <View style={s.castBlock}>
+      <Text style={s.section}>{t.whoIsHere}</Text>
+      <View style={s.cast}>
+        {selected.cast.map((p) => (
+          <PersonaRow
+            key={p.id}
+            persona={p}
+            language={language}
+            width={compact ? undefined : 248}
+          />
+        ))}
+      </View>
+      {selected.kind === "meeting" ? (
+        <MemoryLink key={selected.id} scenarioId={selected.id} t={t} />
       ) : null}
+    </View>
+  );
+
+  if (compact) {
+    return (
+      <KeyboardAvoidingView
+        style={[s.page, { paddingTop: insets.top }]}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView style={s.main} contentContainerStyle={s.phone}>
+          <Pressable onPress={() => setSelectedId(null)} accessibilityRole="button" style={s.back}>
+            <Ionicons name="chevron-back" size={20} color={theme.muted} />
+            <Text style={s.backText}>{t.back}</Text>
+          </Pressable>
+          {heading}
+          {picture}
+          {premise}
+          {cast}
+        </ScrollView>
+        {/* pinned, so the way in is always under the thumb */}
+        <View style={[s.dock, { paddingBottom: insets.bottom + space.md }]}>{entry}</View>
+      </KeyboardAvoidingView>
+    );
+  }
+
+  return (
+    <View style={[s.page, s.row]}>
+      {sidebar}
+      <ScrollView style={s.main} contentContainerStyle={s.mainContent}>
+        <View style={split ? s.hero : s.heroStacked}>
+          <View style={split ? s.words : null}>
+            {heading}
+            {premise}
+            {entry}
+          </View>
+          <View style={split ? s.picture : null}>{picture}</View>
+        </View>
+        {cast}
+      </ScrollView>
     </View>
   );
 }
@@ -230,77 +249,94 @@ const styles = (theme: Theme) =>
     },
     main: { flex: 1 },
     mainContent: {
-      padding: space.xl,
-      gap: space.md,
-      maxWidth: 980,
+      paddingHorizontal: space.xxl,
+      paddingVertical: 52,
+      gap: space.xxl,
+      maxWidth: 1240,
       width: "100%",
       alignSelf: "center",
     },
-    channelBar: { flexDirection: "row", alignItems: "center", gap: space.md },
-    backButton: { marginLeft: -space.sm, padding: 4 },
-    channelName: { color: theme.muted, fontFamily: font.bodyBold, fontSize: type.sm },
-    kind: {
-      color: theme.accent,
-      fontFamily: font.bodyBold,
-      fontSize: type.xs,
-      backgroundColor: theme.surfaceAlt,
-      paddingHorizontal: space.sm,
-      paddingVertical: 2,
-      borderRadius: radius.sm,
-      overflow: "hidden",
-    },
+    hero: { flexDirection: "row", alignItems: "center", gap: 48 },
+    heroStacked: { flexDirection: "column-reverse", gap: space.xl },
+    words: { flex: 5, minWidth: 0 },
+    picture: { flex: 6, minWidth: 0 },
+    phone: { paddingHorizontal: 20, paddingBottom: space.xl, gap: space.lg },
+    back: { flexDirection: "row", alignItems: "center", gap: 4, height: 44, marginLeft: -4 },
+    backText: { color: theme.muted, fontFamily: font.body, fontSize: type.md },
+    kind: { color: theme.muted, fontFamily: font.body, fontSize: type.md },
     title: {
       color: theme.text,
       fontFamily: font.display,
-      fontSize: type.xxl,
-      lineHeight: 36,
-      letterSpacing: -0.5,
+      fontSize: type.hero,
+      lineHeight: 50,
+      letterSpacing: -1.1,
+      marginTop: space.sm,
     },
+    titleSmall: { fontSize: 36, lineHeight: 39, letterSpacing: -0.8, marginTop: 2 },
     premise: {
       color: theme.muted,
       fontFamily: font.body,
+      fontSize: 17,
+      lineHeight: 26,
+      maxWidth: 620,
+      marginTop: space.md,
+    },
+    entry: { maxWidth: 620, width: "100%" },
+    agendaLabel: {
+      color: theme.text,
+      fontFamily: font.bodyBold,
       fontSize: type.md,
-      lineHeight: 24,
-      maxWidth: 680,
+      marginTop: space.lg,
+      marginBottom: space.sm,
     },
-    preview: {
-      marginTop: space.sm,
-      borderRadius: radius.lg,
-      backgroundColor: studio.wall,
-      boxShadow: "0 16px 40px rgba(10, 18, 31, 0.25)",
+    agendaBox: {
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: 16,
+      backgroundColor: theme.surface,
+      padding: space.md,
+      gap: space.sm,
     },
-    joinRow: { flexDirection: "row", alignItems: "center", gap: space.md, flexWrap: "wrap" },
+    agendaInput: {
+      height: 44,
+      paddingHorizontal: 6,
+      color: theme.text,
+      fontFamily: font.body,
+      fontSize: 18,
+      // the box around it shows the focus
+      outlineStyle: "solid",
+      outlineWidth: 0,
+    },
     join: {
       flexDirection: "row",
       alignItems: "center",
-      gap: space.sm,
-      backgroundColor: theme.accent,
-      paddingHorizontal: space.xl,
-      height: 48,
-      borderRadius: radius.pill,
-    },
-    joinText: { color: theme.accentText, fontFamily: font.bodyBold, fontSize: type.md },
-    error: { color: theme.danger, fontFamily: font.body, fontSize: type.sm },
-    section: {
-      color: theme.text,
-      fontFamily: font.displaySemi,
-      fontSize: type.lg,
-      marginTop: space.lg,
-    },
-    cast: { flexDirection: "row", flexWrap: "wrap", gap: space.md },
-    agenda: { gap: space.xs, maxWidth: 680 },
-    agendaLabel: { color: theme.text, fontFamily: font.bodyBold, fontSize: type.sm },
-    agendaInput: {
-      height: 46,
-      borderWidth: 1,
-      borderColor: theme.border,
+      justifyContent: "center",
+      gap: 10,
+      height: 50,
       borderRadius: radius.md,
-      paddingHorizontal: space.md,
-      color: theme.text,
-      backgroundColor: theme.surface,
-      fontFamily: font.body,
-      fontSize: type.md,
+      backgroundColor: theme.accent,
     },
-    agendaHint: { color: theme.muted, fontFamily: font.body, fontSize: type.xs },
-    joinOff: { opacity: 0.45 },
+    joinOff: { backgroundColor: theme.surfaceAlt },
+    joinText: { color: theme.accentText, fontFamily: font.bodyBold, fontSize: 17 },
+    agendaHint: {
+      color: theme.muted,
+      fontFamily: font.body,
+      fontSize: type.sm,
+      marginTop: space.sm,
+    },
+    error: {
+      color: theme.danger,
+      fontFamily: font.body,
+      fontSize: type.sm,
+      marginTop: space.sm,
+    },
+    dock: {
+      paddingHorizontal: 20,
+      borderTopWidth: 1,
+      borderTopColor: theme.border,
+      backgroundColor: theme.bg,
+    },
+    castBlock: { gap: space.lg, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 28 },
+    section: { color: theme.text, fontFamily: font.displaySemi, fontSize: 22 },
+    cast: { flexDirection: "row", flexWrap: "wrap", columnGap: space.xl, rowGap: 28 },
   });
