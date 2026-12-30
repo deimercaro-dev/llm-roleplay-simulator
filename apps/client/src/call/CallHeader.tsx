@@ -7,24 +7,24 @@ import { font, radius, space, studio, type } from "../ui/theme.ts";
 
 interface Props {
   t: UiCopy;
-  channel: string;
+  /** The room, and what is going on in it right now. */
   title: string;
+  activity?: string;
   topic?: string;
-  /** Present while the agenda can be changed (live call, user not just watching a replay). */
+  /** Present while the topic can be changed (live call, user not just watching a replay). */
   onTopic?: (topic: string) => void;
-  /** Opens the agenda editor from outside (the T shortcut). */
+  /** Opens the topic editor from outside (the T shortcut). */
   editing: boolean;
   onEditing: (v: boolean) => void;
   status: "live" | "replay" | "ended";
   elapsed: string;
-  onBack: () => void;
-  compact?: boolean;
-  topInset?: number;
+  /** Phones: there is no rail, so the header holds the way out and the conversation toggle. */
+  compact?: { onBack: () => void; thread: boolean; onThread: () => void; topInset: number };
 }
 
-/** Call title, the editable agenda pill and the live/recording badge with the timer. */
+/** What the call is about, first; then the room or who is talking, and the timer. */
 export function CallHeader(p: Props) {
-  const { t } = p;
+  const { t, compact } = p;
   const [draft, setDraft] = useState(p.topic ?? "");
   useEffect(() => {
     if (p.editing) setDraft(p.topic ?? "");
@@ -36,39 +36,27 @@ export function CallHeader(p: Props) {
     p.onEditing(false);
   };
 
-  const badge =
-    p.status === "live"
-      ? { dot: studio.hangUp, text: `${t.live} · ${p.elapsed}` }
-      : p.status === "replay"
-        ? { dot: studio.seatMuted, text: t.replay }
-        : { dot: studio.seatMuted, text: t.ended };
-
   return (
-    <View style={[styles.bar, p.compact && { paddingTop: (p.topInset ?? 0) + space.sm }]}>
-      <View style={styles.top}>
+    <View
+      style={[
+        styles.bar,
+        compact && styles.barCompact,
+        compact && { paddingTop: compact.topInset },
+      ]}
+    >
+      {compact ? (
         <Pressable
-          onPress={p.onBack}
+          onPress={compact.onBack}
           accessibilityRole="button"
           accessibilityLabel={t.back}
           style={styles.iconButton}
         >
-          <Ionicons name="chevron-back" size={20} color={studio.seatText} />
+          <Ionicons name="chevron-back" size={22} color={studio.seatText} />
         </Pressable>
-        <View style={styles.titleBox}>
-          <Text style={styles.channel}># {p.channel}</Text>
-          <Text style={styles.title} numberOfLines={1}>
-            {p.title}
-          </Text>
-        </View>
-        <View style={styles.badge} accessibilityLiveRegion="none">
-          <View style={[styles.dot, { backgroundColor: badge.dot }]} />
-          <Text style={styles.badgeText}>{badge.text}</Text>
-        </View>
-      </View>
+      ) : null}
 
       {p.editing && p.onTopic ? (
         <View style={styles.editor}>
-          <Ionicons name="flag-outline" size={16} color={studio.onAir} />
           <TextInput
             autoFocus
             value={draft}
@@ -92,104 +80,127 @@ export function CallHeader(p: Props) {
           </Pressable>
         </View>
       ) : (
-        <Pressable
-          onPress={p.onTopic ? () => p.onEditing(true) : undefined}
-          disabled={!p.onTopic}
-          accessibilityRole={p.onTopic ? "button" : "text"}
-          accessibilityLabel={p.onTopic ? `${t.agendaEdit}: ${p.topic ?? t.agendaNone}` : undefined}
-          style={({ hovered }: { hovered?: boolean }) => [
-            styles.agenda,
-            hovered && p.onTopic ? styles.agendaHover : null,
-          ]}
-        >
-          <Ionicons name="flag" size={14} color={p.topic ? studio.onAir : studio.seatMuted} />
-          <Text style={styles.agendaLabel}>{t.agenda}</Text>
-          <Text style={[styles.agendaText, !p.topic && styles.muted]} numberOfLines={1}>
-            {p.topic ?? t.agendaNone}
+        <View style={[styles.titles, compact && styles.titlesCompact]}>
+          <Pressable
+            onPress={p.onTopic ? () => p.onEditing(true) : undefined}
+            disabled={!p.onTopic}
+            accessibilityRole={p.onTopic ? "button" : "header"}
+            accessibilityLabel={
+              p.onTopic ? `${t.agendaEdit}: ${p.topic ?? t.agendaNone}` : undefined
+            }
+            style={styles.topic}
+          >
+            <Text style={[styles.title, compact && { fontSize: type.md }]} numberOfLines={1}>
+              {p.topic ?? p.title}
+            </Text>
+            {p.onTopic ? <Ionicons name="pencil" size={13} color={studio.seatMuted} /> : null}
+          </Pressable>
+          <Text style={styles.room} numberOfLines={1} accessibilityLiveRegion="polite">
+            {p.activity ?? (p.topic ? p.title : t.agendaNone)}
           </Text>
-          {p.onTopic ? <Ionicons name="pencil" size={13} color={studio.seatMuted} /> : null}
-        </Pressable>
+        </View>
       )}
+
+      <View style={styles.badge}>
+        <View style={[styles.dot, p.status !== "live" && { backgroundColor: studio.seatMuted }]} />
+        <Text
+          style={styles.time}
+          accessibilityLabel={p.status === "live" ? `${t.live} · ${p.elapsed}` : undefined}
+        >
+          {p.status === "live" ? p.elapsed : p.status === "replay" ? t.replay : t.ended}
+        </Text>
+      </View>
+
+      {compact ? (
+        <Pressable
+          onPress={compact.onThread}
+          accessibilityRole="button"
+          accessibilityLabel={t.thread}
+          accessibilityState={{ expanded: compact.thread }}
+          style={[styles.iconButton, compact.thread && styles.iconOn]}
+        >
+          <Ionicons
+            name="chatbubble-outline"
+            size={19}
+            color={compact.thread ? studio.ink : studio.seatText}
+          />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.sm },
-  top: { flexDirection: "row", alignItems: "center", gap: space.md },
+  bar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    minHeight: 56,
+    paddingRight: space.lg,
+    paddingLeft: 2,
+  },
+  barCompact: { gap: 6, paddingHorizontal: space.sm, paddingBottom: 6 },
   iconButton: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     borderRadius: radius.md,
-    backgroundColor: studio.control,
     alignItems: "center",
     justifyContent: "center",
   },
-  titleBox: { flex: 1 },
-  channel: { color: studio.seatMuted, fontFamily: font.body, fontSize: type.xs },
-  title: { color: studio.seatText, fontFamily: font.display, fontSize: type.lg },
-  badge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: studio.control,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: radius.pill,
-  },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  badgeText: {
-    color: studio.seatText,
-    fontFamily: font.bodyBold,
-    fontSize: type.xs,
-    fontVariant: ["tabular-nums"],
-  },
-  agenda: {
+  iconOn: { backgroundColor: studio.seatText },
+  titles: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "baseline", gap: space.md },
+  titlesCompact: { flexDirection: "column", alignItems: "flex-start", gap: 0 },
+  topic: {
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm,
-    alignSelf: "flex-start",
+    flexShrink: 1,
     maxWidth: "100%",
-    paddingHorizontal: space.md,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-    backgroundColor: studio.plate,
-    borderWidth: 1,
-    borderColor: studio.control,
   },
-  agendaHover: { borderColor: studio.onAir },
-  agendaLabel: { color: studio.seatMuted, fontFamily: font.bodyBold, fontSize: type.xs },
-  agendaText: {
+  title: {
+    color: studio.seatText,
+    fontFamily: font.displaySemi,
+    fontSize: type.lg,
+    flexShrink: 1,
+  },
+  room: { color: studio.seatMuted, fontFamily: font.body, fontSize: type.sm, flexShrink: 2 },
+  badge: { flexDirection: "row", alignItems: "center", gap: 7 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: studio.hangUp },
+  time: {
     color: studio.seatText,
     fontFamily: font.body,
     fontSize: type.sm,
-    flexShrink: 1,
+    fontVariant: ["tabular-nums"],
   },
-  muted: { color: studio.seatMuted },
   editor: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm,
     paddingLeft: space.md,
     paddingRight: 4,
-    borderRadius: radius.pill,
-    backgroundColor: studio.plate,
+    borderRadius: radius.md,
+    backgroundColor: studio.control,
     borderWidth: 1,
-    borderColor: studio.onAir,
+    borderColor: studio.controlOn,
   },
   input: {
     flex: 1,
-    height: 40,
+    minWidth: 0,
+    height: 42,
+    outlineStyle: "solid",
+    outlineWidth: 0,
     color: studio.seatText,
     fontFamily: font.body,
-    fontSize: type.sm,
+    fontSize: type.md,
   },
   save: {
-    backgroundColor: studio.onAir,
+    backgroundColor: studio.seatText,
     paddingHorizontal: space.md,
-    height: 32,
-    borderRadius: radius.pill,
+    height: 34,
+    borderRadius: 9,
     justifyContent: "center",
   },
-  saveText: { color: studio.ink, fontFamily: font.bodyBold, fontSize: type.xs },
+  saveText: { color: studio.ink, fontFamily: font.bodyBold, fontSize: type.sm },
 });

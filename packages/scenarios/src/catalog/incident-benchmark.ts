@@ -33,7 +33,6 @@ export const incidentBenchmark = {
         hair: "short",
         hairColor: "#0b0b0b",
         accessory: "glasses",
-        photo: "https://randomuser.me/api/portraits/men/49.jpg",
       },
     },
     {
@@ -51,7 +50,6 @@ export const incidentBenchmark = {
         hair: "bob",
         hairColor: "#3a2a1a",
         accessory: "none",
-        photo: "https://randomuser.me/api/portraits/men/4.jpg",
       },
     },
     {
@@ -69,7 +67,6 @@ export const incidentBenchmark = {
         hair: "long",
         hairColor: "#e0b25e",
         accessory: "earrings",
-        photo: "https://randomuser.me/api/portraits/women/3.jpg",
       },
     },
   ],

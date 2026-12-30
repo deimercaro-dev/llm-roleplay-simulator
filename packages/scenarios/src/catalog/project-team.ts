@@ -41,7 +41,6 @@ export const projectTeam = {
         hair: "short",
         hairColor: "#2b1d14",
         accessory: "beard",
-        photo: "https://randomuser.me/api/portraits/men/32.jpg",
       },
     },
     {
@@ -67,7 +66,6 @@ export const projectTeam = {
         hair: "long",
         hairColor: "#1b120e",
         accessory: "earrings",
-        photo: "https://randomuser.me/api/portraits/women/19.jpg",
       },
     },
     {
@@ -93,7 +91,6 @@ export const projectTeam = {
         hair: "curly",
         hairColor: "#5a3a22",
         accessory: "glasses",
-        photo: "https://randomuser.me/api/portraits/men/45.jpg",
       },
     },
     {
@@ -119,7 +116,6 @@ export const projectTeam = {
         hair: "bob",
         hairColor: "#c9a26b",
         accessory: "none",
-        photo: "https://randomuser.me/api/portraits/women/31.jpg",
       },
     },
     {
@@ -146,7 +142,6 @@ export const projectTeam = {
         hair: "bun",
         hairColor: "#0f0b0a",
         accessory: "glasses",
-        photo: "https://randomuser.me/api/portraits/women/36.jpg",
       },
     },
     {
@@ -169,7 +164,6 @@ export const projectTeam = {
         hair: "bald",
         hairColor: "#1a1a1a",
         accessory: "beard",
-        photo: "https://randomuser.me/api/portraits/men/53.jpg",
       },
     },
     {
@@ -196,7 +190,6 @@ export const projectTeam = {
         hair: "long",
         hairColor: "#6b4630",
         accessory: "none",
-        photo: "https://randomuser.me/api/portraits/women/40.jpg",
       },
     },
   ],

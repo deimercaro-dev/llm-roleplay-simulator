@@ -33,7 +33,6 @@ export const openMeeting = {
         hair: "bun",
         hairColor: "#4a2c1d",
         accessory: "earrings",
-        photo: "https://randomuser.me/api/portraits/women/26.jpg",
       },
     },
     {
@@ -56,7 +55,6 @@ export const openMeeting = {
         hair: "short",
         hairColor: "#2b2b2b",
         accessory: "beard",
-        photo: "https://randomuser.me/api/portraits/men/31.jpg",
       },
     },
     {
@@ -79,7 +77,6 @@ export const openMeeting = {
         hair: "curly",
         hairColor: "#1b120e",
         accessory: "none",
-        photo: "https://randomuser.me/api/portraits/women/30.jpg",
       },
     },
     {
@@ -102,7 +99,6 @@ export const openMeeting = {
         hair: "short",
         hairColor: "#a0612b",
         accessory: "glasses",
-        photo: "https://randomuser.me/api/portraits/men/37.jpg",
       },
     },
   ],

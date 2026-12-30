@@ -31,7 +31,6 @@ export const techPanel = {
         hair: "long",
         hairColor: "#3b2a20",
         accessory: "glasses",
-        photo: "https://randomuser.me/api/portraits/women/41.jpg",
       },
     },
     {
@@ -54,7 +53,6 @@ export const techPanel = {
         hair: "short",
         hairColor: "#1f1a17",
         accessory: "beard",
-        photo: "https://randomuser.me/api/portraits/men/61.jpg",
       },
     },
     {
@@ -77,7 +75,6 @@ export const techPanel = {
         hair: "curly",
         hairColor: "#7a4a2a",
         accessory: "earrings",
-        photo: "https://randomuser.me/api/portraits/women/54.jpg",
       },
     },
     {
@@ -100,7 +97,6 @@ export const techPanel = {
         hair: "bald",
         hairColor: "#9a9a9a",
         accessory: "glasses",
-        photo: "https://randomuser.me/api/portraits/men/21.jpg",
       },
     },
   ],

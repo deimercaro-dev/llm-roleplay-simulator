@@ -1,7 +1,6 @@
 import type { Speaker } from "@sim/contracts";
 import { useState } from "react";
 import { type LayoutChangeEvent, ScrollView, StyleSheet, View } from "react-native";
-import { radius, space, studio } from "../ui/theme.ts";
 import { useReducedMotion } from "../ui/useReducedMotion.ts";
 import type { SeatView } from "./seats.ts";
 import { Tile } from "./Tile.tsx";
@@ -13,7 +12,13 @@ interface Props {
   compact?: boolean;
 }
 
-/** The active speaker large, everyone else in a filmstrip underneath. */
+const GAP = 8;
+const MIN_THUMB = 76;
+const MAX_THUMB = 220;
+/** Height of the filmstrip, with its gap: captions sit above it. */
+export const stripSpace = (compact: boolean) => (compact ? 92 : 112) + GAP;
+
+/** The active speaker edge to edge, everyone else in a filmstrip underneath. */
 export function SpeakerView({ seats, focus, compact = false }: Props) {
   const reduced = useReducedMotion();
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -22,54 +27,51 @@ export function SpeakerView({ seats, focus, compact = false }: Props) {
 
   const main = seats.find((s) => s.id === focus) ?? seats[0];
   const others = seats.filter((s) => s !== main);
-  const stripH = compact ? 72 : 104;
-  const mainW = Math.max(0, box.w - space.md * 2);
-  const mainH = Math.max(0, box.h - stripH - space.md * 3);
+  // A short stage (phones with the conversation open) keeps the speaker and drops the strip.
+  const strip = others.length > 0 && box.h > 300 ? stripSpace(compact) : 0;
   // Thumbnails share the width so the whole cast stays in view; only a crowd that would
   // shrink them below MIN_THUMB falls back to scrolling the strip.
-  const room = box.w - space.md * 2 - space.sm * Math.max(0, others.length - 1);
-  const thumbW = Math.max(MIN_THUMB, Math.min(Math.round(stripH * 1.4), room / others.length));
+  const share = Math.floor((box.w - GAP * (others.length - 1)) / others.length);
+  const thumbW = Math.min(MAX_THUMB, Math.max(MIN_THUMB, share));
 
   return (
     <View style={styles.room} onLayout={onLayout}>
       {box.w > 0 && main ? (
         <>
-          <View style={styles.main}>
-            <Tile seat={main} width={mainW} height={mainH} reduced={reduced} />
-          </View>
-          <ScrollView
-            horizontal
-            style={{ height: stripH, flexGrow: 0 }}
-            contentContainerStyle={styles.strip}
-            showsHorizontalScrollIndicator={false}
-          >
-            {others.map((seat) => (
-              <Tile
-                key={seat.id}
-                seat={seat}
-                width={Math.floor(thumbW)}
-                height={stripH}
-                reduced={reduced}
-                mini
-              />
-            ))}
-          </ScrollView>
+          <Tile
+            key={main.id}
+            seat={main}
+            width={box.w}
+            height={Math.max(0, box.h - strip)}
+            reduced={reduced}
+            variant="main"
+          />
+          {strip ? (
+            <ScrollView
+              horizontal
+              style={{ height: strip - GAP, flexGrow: 0 }}
+              contentContainerStyle={styles.strip}
+              showsHorizontalScrollIndicator={false}
+            >
+              {others.map((seat) => (
+                <Tile
+                  key={seat.id}
+                  seat={seat}
+                  width={thumbW}
+                  height={strip - GAP}
+                  reduced={reduced}
+                  variant="mini"
+                />
+              ))}
+            </ScrollView>
+          ) : null}
         </>
       ) : null}
     </View>
   );
 }
 
-const MIN_THUMB = 88;
-
 const styles = StyleSheet.create({
-  room: {
-    flex: 1,
-    backgroundColor: studio.wall,
-    borderRadius: radius.lg,
-    overflow: "hidden",
-    paddingBottom: space.md,
-  },
-  main: { padding: space.md, paddingBottom: space.md },
-  strip: { gap: space.sm, paddingHorizontal: space.md, alignItems: "center" },
+  room: { flex: 1, gap: GAP },
+  strip: { gap: GAP, flexGrow: 1, justifyContent: "center" },
 });

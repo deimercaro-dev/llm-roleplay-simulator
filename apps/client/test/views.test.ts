@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { galleryGrid, nextView, VIEWS } from "../src/call/views.ts";
+import { galleryGrid, mosaic, nextView, VIEWS } from "../src/call/views.ts";
 
 describe("nextView", () => {
-  it("cycles table → speaker → gallery → table", () => {
-    expect(VIEWS.map(nextView)).toEqual(["speaker", "gallery", "table"]);
+  it("cycles speaker → gallery → table → speaker", () => {
+    expect(VIEWS.map(nextView)).toEqual(["gallery", "table", "speaker"]);
   });
 });
 
@@ -24,5 +24,29 @@ describe("galleryGrid", () => {
       expect(g.cols * g.tileW + (g.cols - 1) * 12).toBeLessThanOrEqual(640);
       expect(rows * g.tileH + (rows - 1) * 12).toBeLessThanOrEqual(480);
     }
+  });
+});
+
+describe("mosaic", () => {
+  it("places everyone inside the box without overlaps, for any cast size", () => {
+    for (let n = 1; n <= 9; n++) {
+      const { tiles, height } = mosaic(n, 600, 130, 8);
+      expect(tiles).toHaveLength(n);
+      for (const a of tiles) {
+        expect(a.w).toBeGreaterThan(0);
+        expect(a.x + a.w).toBeLessThanOrEqual(600.001);
+        expect(a.y + a.h).toBeLessThanOrEqual(height);
+        for (const b of tiles) {
+          if (a === b) continue;
+          const apart =
+            a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+          expect(apart).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("has nothing to draw before it is measured", () => {
+    expect(mosaic(4, 0, 130, 8)).toEqual({ tiles: [], height: 0 });
   });
 });

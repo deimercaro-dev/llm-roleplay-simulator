@@ -8,12 +8,12 @@ import type { UiCopy } from "../i18n/ui.ts";
 import type { RoomReport, RoomState, RoomTurn } from "../room/reducer.ts";
 import { Markdown } from "../ui/Markdown.tsx";
 import { font, radius, space, type Theme, type, useTheme } from "../ui/theme.ts";
+import { shortRole } from "./seats.ts";
 import { type ThreadItem, threadItems } from "./thread-items.ts";
 
 export interface Who {
   name: string;
   caption: string;
-  color: string;
   avatar?: AvatarTraits;
 }
 
@@ -46,7 +46,6 @@ export const Thread = forwardRef<FlatList<ThreadItem>, Props>(function Thread(
   return (
     <View style={s.panel}>
       <View style={s.header}>
-        <Ionicons name="chatbubbles-outline" size={18} color={theme.muted} />
         <Text style={s.headerText}>{title}</Text>
       </View>
       <FlatList
@@ -68,7 +67,6 @@ export const Thread = forwardRef<FlatList<ThreadItem>, Props>(function Thread(
             return (
               <View style={s.topic} accessibilityRole="header">
                 <View style={s.topicLine} />
-                <Ionicons name="flag" size={13} color={theme.accent} />
                 <Text style={s.topicText} numberOfLines={2}>
                   {t.newTopic}: {row.topic}
                 </Text>
@@ -89,12 +87,12 @@ export const Thread = forwardRef<FlatList<ThreadItem>, Props>(function Thread(
                     mood={item.mood ?? "neutral"}
                     speaking={false}
                     lookX={0}
-                    size={36}
+                    width={36}
                     reduced
                   />
                 ) : !grouped ? (
-                  <View style={[s.avatar, { backgroundColor: w.color }]}>
-                    <Text style={s.avatarText}>{w.name.slice(0, 1).toUpperCase()}</Text>
+                  <View style={s.avatar}>
+                    <Ionicons name="person" size={17} color={theme.muted} />
                   </View>
                 ) : null}
               </View>
@@ -103,7 +101,7 @@ export const Thread = forwardRef<FlatList<ThreadItem>, Props>(function Thread(
                   <View style={s.meta}>
                     <Text style={s.name}>{w.name}</Text>
                     <Text style={s.role} numberOfLines={1}>
-                      {item.speaker === USER ? "" : w.caption}
+                      {item.speaker === USER ? "" : shortRole(w.caption)}
                     </Text>
                   </View>
                 ) : null}
@@ -115,7 +113,7 @@ export const Thread = forwardRef<FlatList<ThreadItem>, Props>(function Thread(
                 <Text style={s.text}>
                   {item.text}
                   {item.interrupted ? <Text style={s.cut}> — {t.cutOff}</Text> : null}
-                  {item.state === "streaming" ? <Text style={s.cursor}> ▍</Text> : null}
+                  {item.state === "streaming" ? <Text style={s.cursor}>_</Text> : null}
                 </Text>
                 {item.state === "error" ? (
                   <Text style={s.error}>
@@ -133,7 +131,7 @@ export const Thread = forwardRef<FlatList<ThreadItem>, Props>(function Thread(
                 <Ionicons name="document-text-outline" size={18} color={theme.accent} />
                 <Text style={s.minutesTitle}>{t.minutes}</Text>
               </View>
-              <Markdown text={report.text + (report.state === "streaming" ? " ▍" : "")} />
+              <Markdown text={report.text + (report.state === "streaming" ? "_" : "")} />
               {report.state === "error" ? <Text style={s.error}>{t.minutesFailed}</Text> : null}
             </View>
           )
@@ -177,17 +175,15 @@ export const Thread = forwardRef<FlatList<ThreadItem>, Props>(function Thread(
 
 const styles = (theme: Theme) =>
   StyleSheet.create({
-    panel: { flex: 1, backgroundColor: theme.surface },
+    panel: { flex: 1, backgroundColor: theme.bg },
     header: {
       flexDirection: "row",
       alignItems: "center",
       gap: space.sm,
       paddingHorizontal: space.lg,
-      paddingVertical: space.md,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.border,
+      minHeight: 56,
     },
-    headerText: { color: theme.text, fontFamily: font.displaySemi, fontSize: type.md },
+    headerText: { color: theme.text, fontFamily: font.displaySemi, fontSize: 18 },
     list: { paddingVertical: space.md, paddingHorizontal: space.md },
     empty: {
       color: theme.muted,
@@ -196,21 +192,21 @@ const styles = (theme: Theme) =>
       textAlign: "center",
       padding: space.xl,
     },
-    message: { flexDirection: "row", gap: space.md, paddingTop: space.md, paddingHorizontal: 4 },
+    message: { flexDirection: "row", gap: space.md, paddingTop: space.lg, paddingHorizontal: 4 },
     grouped: { paddingTop: 4 },
     gutter: { width: 36 },
     avatar: {
       width: 36,
       height: 36,
-      borderRadius: radius.md,
+      borderRadius: 10,
       alignItems: "center",
       justifyContent: "center",
+      backgroundColor: theme.surfaceAlt,
     },
-    avatarText: { color: "#fff", fontFamily: font.display, fontSize: type.md },
     body: { flex: 1, gap: 2 },
     meta: { flexDirection: "row", alignItems: "baseline", gap: space.sm },
-    name: { color: theme.text, fontFamily: font.bodyBold, fontSize: type.sm },
-    role: { color: theme.muted, fontFamily: font.body, fontSize: type.xs, flexShrink: 1 },
+    name: { color: theme.text, fontFamily: font.bodyBold, fontSize: type.md },
+    role: { color: theme.muted, fontFamily: font.body, fontSize: type.sm, flexShrink: 1 },
     mention: {
       alignSelf: "flex-start",
       backgroundColor: theme.surfaceAlt,
@@ -231,12 +227,13 @@ const styles = (theme: Theme) =>
       paddingBottom: space.xs,
       paddingHorizontal: 4,
     },
-    topicLine: { flex: 1, height: 1, backgroundColor: theme.border },
+    topicLine: { flex: 1, minWidth: 16, height: 1, backgroundColor: theme.border },
     topicText: {
-      color: theme.accent,
-      fontFamily: font.bodyBold,
-      fontSize: type.xs,
-      maxWidth: "75%",
+      color: theme.muted,
+      fontFamily: font.body,
+      fontSize: type.sm,
+      lineHeight: 19,
+      flexShrink: 1,
       textAlign: "center",
     },
     error: { color: theme.danger, fontFamily: font.body, fontSize: type.xs },
@@ -245,9 +242,9 @@ const styles = (theme: Theme) =>
       marginHorizontal: 4,
       padding: space.lg,
       borderRadius: radius.md,
-      backgroundColor: theme.bg,
-      borderLeftWidth: 4,
-      borderLeftColor: theme.accent,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.border,
       gap: space.sm,
     },
     minutesHead: { flexDirection: "row", alignItems: "center", gap: space.sm },
@@ -257,8 +254,6 @@ const styles = (theme: Theme) =>
       alignItems: "flex-end",
       gap: space.sm,
       padding: space.md,
-      borderTopWidth: 1,
-      borderTopColor: theme.border,
     },
     input: {
       flex: 1,
@@ -270,7 +265,7 @@ const styles = (theme: Theme) =>
       paddingHorizontal: space.md,
       paddingVertical: 11,
       color: theme.text,
-      backgroundColor: theme.bg,
+      backgroundColor: theme.surface,
       fontFamily: font.body,
       fontSize: type.md,
     },

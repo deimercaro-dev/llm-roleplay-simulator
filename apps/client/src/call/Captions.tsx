@@ -3,15 +3,31 @@ import { font, radius, studio, type } from "../ui/theme.ts";
 
 const TAIL = 180;
 
+/** The last stretch of a long turn, cut at a word, so captions stay two lines or so. */
+export function captionTail(text: string): string {
+  return text.length > TAIL ? `…${text.slice(-TAIL).replace(/^\S*\s/, "")}` : text;
+}
+
 /** Live subtitles of the turn being streamed, like captions in a video call. */
-export function Captions({ name, color, text }: { name: string; color: string; text: string }) {
-  const tail = text.length > TAIL ? `…${text.slice(-TAIL).replace(/^\S*\s/, "")}` : text;
+export function Captions({
+  name,
+  text,
+  bottom,
+  compact = false,
+}: {
+  /** Omit where the speaker is already named on screen. */
+  name?: string;
+  text: string;
+  /** Distance from the bottom of the stage: above whatever the view keeps there. */
+  bottom: number;
+  compact?: boolean;
+}) {
   return (
-    <View style={styles.wrap} pointerEvents="none">
-      <View style={styles.box}>
-        <Text style={styles.text} accessibilityLiveRegion="polite">
-          <Text style={[styles.name, { color }]}>{name} </Text>
-          {tail}
+    <View style={[styles.wrap, { bottom }]} pointerEvents="none">
+      <View style={[styles.box, compact && styles.boxCompact]}>
+        <Text style={[styles.text, compact && styles.textCompact]} accessibilityLiveRegion="polite">
+          {name ? <Text style={styles.name}>{name} </Text> : null}
+          {captionTail(text)}
         </Text>
       </View>
     </View>
@@ -19,15 +35,17 @@ export function Captions({ name, color, text }: { name: string; color: string; t
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: "absolute", left: 0, right: 0, bottom: 12, alignItems: "center" },
+  wrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   box: {
-    maxWidth: 680,
-    marginHorizontal: 16,
-    backgroundColor: "rgba(8, 14, 24, 0.82)",
+    maxWidth: 760,
+    marginHorizontal: 20,
+    backgroundColor: studio.plate,
     borderRadius: radius.md,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
   },
-  text: { color: studio.seatText, fontFamily: font.body, fontSize: type.md, lineHeight: 22 },
+  boxCompact: { marginHorizontal: 12, paddingHorizontal: 14, paddingVertical: 9 },
+  text: { color: studio.seatText, fontFamily: font.body, fontSize: type.lg, lineHeight: 27 },
+  textCompact: { fontSize: type.md, lineHeight: 22 },
   name: { fontFamily: font.bodyBold },
 });
